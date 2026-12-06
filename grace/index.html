@@ -88,7 +88,7 @@ function kidCard(){
  const el=document.createElement('div');el.className='card kid';
  const fr=[];for(let i=0;i<=CONFIG.maxFriends;i++)fr.push('<label><input type="radio" name="'+id+'f" value="'+i+'"'+(i===0?' checked':'')+'>'+(i===CONFIG.maxFriends?i+'+':i)+'</label>');
  el.innerHTML=
-  '<div class="top"><b>'+(first?'아이':'형제·자매')+'</b>'+(first?'':'<button type="button" class="x" data-rm>빼기</button>')+'</div>'+
+  '<div class="top"><b>'+(first?'아이':'형제·자매')+'</b>'+(first?'':'<button type="button" class="x" data-rm>삭제</button>')+'</div>'+
   '<span class="lbl">학년 · 이름</span>'+
   '<div class="row"><select aria-label="학년"><option value="">학년</option>'+CONFIG.grades.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select>'+
   '<input type="text" aria-label="이름" placeholder="이름 (예: 홍길동)" autocomplete="off"></div>'+
