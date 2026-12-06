@@ -1,14 +1,14 @@
-// 은총잔치 참석 조사 — 구글 시트 Apps Script
-// 1) 새 구글 시트를 만들고 [확장 프로그램 → Apps Script]에 이 코드를 통째로 붙여넣기
-// 2) [배포 → 새 배포 → 웹 앱] 실행: 나, 액세스: 모든 사용자 → 나온 .../exec 주소를 index.html의 scriptUrl에 넣기
+// 은총잔치 참석 수요 조사 — 구글 시트 Apps Script
+// 응답 시트: '은총잔치 참석 수요 조사 응답'
 // 코드를 고친 뒤에는 [배포 → 배포 관리 → 편집 → 새 버전]으로 다시 배포해야 반영돼요.
 
+var SHEET_ID = '1PxCZ02NRKJ0oRk_KYLjbEEJ9lIEFFu9ajD5YskwE3Bc';
 var SHEET = '응답';
 var HEAD = ['제출시각', '학년', '이름', '참석', '친구 수', '메모'];
 var GRADES = ['7세','초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 
 function sheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById(SHEET_ID);
   var sh = ss.getSheetByName(SHEET);
   if (!sh) {
     sh = ss.insertSheet(SHEET, 0);
@@ -56,6 +56,12 @@ function doGet() {
   return json_({ ok: true });
 }
 
+// 처음 한 번 실행해서 시트 탭을 만들고 권한을 승인해요.
+function setup() {
+  sheet_();
+  summary_();
+}
+
 // 학년 순 → 이름 순 정렬
 function sortRows_(sh) {
   var n = sh.getLastRow() - 1;
@@ -70,7 +76,7 @@ function sortRows_(sh) {
 
 // '집계' 탭: 학년별 참석 인원과 친구 수 (은총머니 준비용)
 function summary_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById(SHEET_ID);
   var sh = ss.getSheetByName('집계') || ss.insertSheet('집계');
   var rows = sheet_().getDataRange().getValues().slice(1);
   var out = [['학년', '참석', '불참', '데려올 친구', '친구 데려오는 아이']];
