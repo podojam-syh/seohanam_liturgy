@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>은총잔치 친구 이름 조사</title>
+<meta property="og:title" content="은총잔치 친구 이름 조사">
+<meta property="og:description" content="12월 19일(토) 서하남성당 주일학교 은총잔치">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1f1a17;--mut:#6f6660;--red:#b3262d;--red2:#fbecec;--grn:#1f5c3f;--line:#e8e0da;--soft:#faf6f2}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1614;--ink:#f1ebe6;--mut:#ab9f97;--red:#f0757a;--red2:#3a2023;--grn:#2f6b4f;--line:#332b27;--soft:#13100e}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif}
+header{background:var(--grn);color:#fff;padding:32px 20px 28px}
+.wrap{max-width:560px;margin:0 auto}
+h1{font-family:"Gowun Batang",serif;font-size:clamp(28px,7vw,38px);line-height:1.15;margin:0}
+header p{margin:10px 0 0;opacity:.92}
+main{padding:20px 16px 48px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.top b{font-size:15px;color:var(--mut);font-weight:500}
+.lbl{display:block;font-size:15px;color:var(--mut);margin:14px 0 6px}
+.lbl:first-of-type{margin-top:0}
+select,input[type=text],textarea{width:100%;font:inherit;font-size:17px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:50px}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:12px;min-height:52px;cursor:pointer;font-weight:500}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--red);background:var(--red2);color:var(--red)}
+.seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+button{font:inherit;font-size:16px;font-weight:500;min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{width:100%;min-height:56px;font-size:18px;background:var(--red);border-color:var(--red);color:#fff}
+@media(prefers-color-scheme:dark){button.pri{color:#1a1614}}
+button.x{min-height:36px;padding:0 10px;font-size:14px}
+button:disabled{opacity:.6}
+.add{width:100%;margin-bottom:14px;border-style:dashed;color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.err{color:var(--red);font-size:15px;margin:10px 0 0;min-height:1.5em}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.banner{background:#fff3cd;color:#5c4400;border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:14px}
+#done{display:none}#done.on{display:block}
+.sum{margin:12px 0 0;padding:0;list-style:none}.sum li{padding:8px 0;border-top:1px solid var(--line)}
+</style></head><body>
+<header><div class="wrap">
+ <h1>은총잔치 친구 이름 조사</h1>
+ <p>12월 19일(토) (1시~4시) 은총잔치에 데려올 친구 이름을 알려주세요. 친구 이름으로 이니셜 키링을 준비해요.</p>
+ <p id="dl" style="margin-top:6px;font-weight:500" hidden></p>
+</div></header>
+<main><div class="wrap">
+ <div class="banner" id="banner" hidden>아직 구글 시트가 연결되지 않은 미리보기예요. 제출해도 저장되지 않아요.</div>
+ <form id="f" novalidate>
+  <div class="card">
+   <div class="top"><b>데려오는 아이</b></div>
+   <div class="row"><select id="kg" aria-label="학년"><option value="">학년</option></select>
+   <input type="text" id="kn" aria-label="이름" placeholder="이름 (예: 홍길동)" autocomplete="off"></div>
+   <p class="note">형제·자매가 같이 데려오면 한 명 이름으로만 내주세요.</p>
+  </div>
+  <div id="friends"></div>
+  <button type="button" class="add" id="addF">+ 친구 추가</button>
+  <div class="card"><span class="lbl">전하실 말씀 (선택)</span><textarea id="memo" placeholder="예: 친구 영어 이름은 Lucy예요"></textarea></div>
+  <button type="submit" class="pri" id="go">제출하기</button>
+  <p class="err" id="err" role="alert"></p>
+  <p class="note">다시 제출하면 마지막에 낸 내용으로 바뀌어요.</p>
+ </form>
+ <div class="card" id="done">
+  <h1 style="font-size:28px">제출했어요</h1>
+  <p>감사합니다. 은총잔치에서 만나요.</p>
+  <ul class="sum" id="sum"></ul>
+  <button type="button" id="again" style="margin-top:14px">고쳐서 다시 내기</button>
+ </div>
+</div></main>
+<script>
+{
+// ===== 설정 =====
+const CONFIG = {
+  scriptUrl: 'https://script.google.com/macros/s/AKfycbzATZIqnm7BA-3_dCjqdOLJ2yMu4odL0A5vfHdt3KVuuqTua9IlaBZUWDFo2ntN9ijSig/exec',
+  deadline: '',
+  grades: ['7세','초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3']
+};
+// ================
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!CONFIG.scriptUrl)$('#banner').hidden=false;
+if(CONFIG.deadline){$('#dl').textContent=CONFIG.deadline;$('#dl').hidden=false}
+$('#kg').insertAdjacentHTML('beforeend',CONFIG.grades.map(g=>'<option>'+esc(g)+'</option>').join(''));
+
+let seq=0;
+function friendCard(){
+ const id='f'+(seq++),n=document.querySelectorAll('.fr').length+1;
+ const el=document.createElement('div');el.className='card fr';
+ el.innerHTML='<div class="top"><b>친구</b>'+(n>1?'<button type="button" class="x" data-rm>삭제</button>':'')+'</div>'+
+  '<span class="lbl">친구 이름</span><input type="text" class="nm" placeholder="이름 (예: 김하늘)" autocomplete="off">'+
+  '<span class="lbl">학년 (모르면 비워두세요)</span><select class="gr"><option value="">모름</option>'+CONFIG.grades.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select>'+
+  '<span class="lbl">성별</span><div class="seg"><label><input type="radio" name="'+id+'s" value="남">남</label><label><input type="radio" name="'+id+'s" value="여">여</label></div>';
+ $('#friends').appendChild(el);
+ const rm=el.querySelector('[data-rm]');if(rm)rm.onclick=()=>el.remove();
+ return el;
+}
+$('#addF').onclick=()=>friendCard().querySelector('.nm').focus();
+
+function collect(){
+ const grade=$('#kg').value,name=$('#kn').value.replace(/\s+/g,'');
+ if(!grade)return {err:'아이 학년을 골라주세요.',el:$('#kg')};
+ if(!name)return {err:'아이 이름을 적어주세요.',el:$('#kn')};
+ const friends=[];
+ for(const el of document.querySelectorAll('.fr')){
+  const n=el.querySelector('.nm').value.replace(/\s+/g,'');
+  if(!n)return {err:'친구 이름을 적어주세요. 필요 없는 칸은 삭제해 주세요.',el};
+  const s=el.querySelector('.seg input:checked');
+  if(!s)return {err:n+'의 성별을 골라주세요.',el};
+  friends.push({name:n,grade:el.querySelector('.gr').value,gender:s.value});
+ }
+ if(!friends.length)return {err:'친구를 한 명 이상 적어주세요.',el:$('#addF')};
+ return {grade,name,friends};
+}
+
+$('#f').onsubmit=async e=>{
+ e.preventDefault();$('#err').textContent='';
+ const c=collect();if(c.err){$('#err').textContent=c.err;c.el.scrollIntoView({behavior:'smooth',block:'center'});return}
+ const body={type:'friends',grade:c.grade,name:c.name,friends:c.friends,memo:$('#memo').value.trim()};
+ const go=$('#go');go.disabled=true;go.textContent='보내는 중…';
+ let ok=!CONFIG.scriptUrl;
+ if(CONFIG.scriptUrl){
+  try{const r=await fetch(CONFIG.scriptUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});ok=!!(await r.json()).ok}
+  catch(err){try{await fetch(CONFIG.scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});ok=true}catch(_){}}
+ }
+ go.disabled=false;go.textContent='제출하기';
+ if(!ok){$('#err').textContent='제출이 안 됐어요. 잠시 후 다시 눌러주세요. 계속 안 되면 선생님께 알려주세요.';return}
+ $('#sum').innerHTML='<li><b>'+esc(c.grade+' '+c.name)+'</b>의 친구</li>'+c.friends.map(f=>'<li>'+esc(f.name)+' · '+esc((f.grade||'학년 모름')+' · '+f.gender)+'</li>').join('');
+ $('#f').hidden=true;$('#done').classList.add('on');window.scrollTo(0,0);
+};
+$('#again').onclick=()=>{$('#done').classList.remove('on');$('#f').hidden=false};
+friendCard();
+}
+</script>
+</body></html>

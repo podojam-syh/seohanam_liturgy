@@ -30,6 +30,7 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     var d = JSON.parse(e.postData.contents);
+    if (d.type === 'friends') return friends_(d);
     var sh = sheet_();
     var rows = sh.getDataRange().getDisplayValues();
     (d.kids || []).forEach(function (k) {
@@ -125,4 +126,38 @@ function summary_() {
   sh.getRange(m + 3, 1, 1, 3).setValues([['학년', '이름', '메모']]).setFontWeight('bold').setBackground('#fbecec');
   sh.getRange(m + 4, 1).setFormula('=IFERROR(FILTER({' + B + ',' + R + '$C:$C,' + G + '},' + E + '="참석",' + F + '=0,ISNUMBER(SEARCH("친구",' + G + '))),"없음")');
   sh.setColumnWidths(1, 9, 110);
+}
+
+// 친구 이름 조사: '친구명단' 탭에 저장해요. 같은 아이가 다시 내면 그 아이 줄을 바꿔요.
+// 응답 탭에서 그 아이를 찾으면 친구 수도 맞춰서 바꿔요.
+function friends_(d) {
+  var ss = SpreadsheetApp.openById(SHEET_ID);
+  var sh = ss.getSheetByName('친구명단');
+  var head = ['제출시각', '데려오는 아이 학년', '데려오는 아이', '친구 이름', '친구 학년', '친구 성별', '메모'];
+  if (!sh) {
+    sh = ss.insertSheet('친구명단');
+    sh.appendRow(head);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#fbecec');
+  }
+  var g = String(d.grade || ''), n = String(d.name || '');
+  var rows = sh.getDataRange().getDisplayValues();
+  for (var i = rows.length - 1; i > 0; i--) {
+    if (rows[i][1] === g && rows[i][2] === n) sh.deleteRow(i + 1);
+  }
+  var now = new Date();
+  var add = (d.friends || []).map(function (f) {
+    return [now, g, n, f.name || '', f.grade || '', f.gender || '', d.memo || ''];
+  });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, head.length).setValues(add);
+  var res = sheet_();
+  var rr = res.getDataRange().getDisplayValues();
+  for (var j = 1; j < rr.length; j++) {
+    if (rr[j][1] === g && rr[j][2] === n) {
+      if (rr[j][4] !== '참석') res.getRange(j + 1, 5).setValue('참석');
+      res.getRange(j + 1, 6).setValue(add.length);
+      break;
+    }
+  }
+  return json_({ ok: true });
 }
