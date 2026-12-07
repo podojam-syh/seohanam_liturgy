@@ -4,7 +4,7 @@
 
 var SHEET_ID = '1PxCZ02NRKJ0oRk_KYLjbEEJ9lIEFFu9ajD5YskwE3Bc';
 var SHEET = '응답';
-var HEAD = ['제출시각', '학년', '이름', '참석', '친구 수', '메모'];
+var HEAD = ['제출시각', '학년', '이름', '성별', '참석', '친구 수', '메모'];
 var GRADES = ['7세','초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 
 function sheet_() {
@@ -33,17 +33,17 @@ function doPost(e) {
     var sh = sheet_();
     var rows = sh.getDataRange().getDisplayValues();
     (d.kids || []).forEach(function (k) {
-      var line = [new Date(), k.grade || '', k.name || '', k.attend || '',
+      var line = [new Date(), k.grade || '', k.name || '', '', k.attend || '',
                   k.attend === '참석' ? Number(k.friends) || 0 : 0, d.memo || ''];
       var found = -1;
       for (var i = 1; i < rows.length; i++) {
         if (rows[i][1] === line[1] && rows[i][2] === line[2]) { found = i; break; }
       }
+      if (found > 0) line[3] = rows[found][3]; // 직접 넣은 성별은 그대로 둬요
       if (found > 0) sh.getRange(found + 1, 1, 1, line.length).setValues([line]);
       else { sh.appendRow(line); rows.push(line.map(String)); }
     });
     sortRows_(sh);
-    summary_();
     return json_({ ok: true });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -59,6 +59,21 @@ function doGet() {
 // 처음 한 번 실행해서 시트 탭을 만들고 권한을 승인해요.
 function setup() {
   sheet_();
+  addGender();
+}
+
+// '성별' 칸(D열, 남/여 드롭다운)을 넣고 '집계' 탭을 수식으로 다시 만들어요.
+// 집계는 수식이라 성별을 입력하는 대로 바로 바뀌어요.
+function addGender() {
+  var sh = sheet_();
+  if (sh.getRange(1, 4).getValue() !== '성별') {
+    sh.insertColumnAfter(3);
+    sh.getRange(1, 4).setValue('성별').setFontWeight('bold').setBackground('#fbecec');
+  }
+  var rule = SpreadsheetApp.newDataValidation().requireValueInList(['남', '여'], true)
+    .setAllowInvalid(false).build();
+  sh.getRange(2, 4, Math.max(sh.getMaxRows() - 1, 1), 1).setDataValidation(rule)
+    .setHorizontalAlignment('center');
   summary_();
 }
 
@@ -74,27 +89,40 @@ function sortRows_(sh) {
   r.setValues(v);
 }
 
-// '집계' 탭: 학년별 참석 인원과 친구 수 (은총머니 준비용)
+// '집계' 탭: 학년별 참석 인원(남/여), 친구 수 — 수식으로 만들어서 자동으로 바뀌어요.
 function summary_() {
   var ss = SpreadsheetApp.openById(SHEET_ID);
   var sh = ss.getSheetByName('집계') || ss.insertSheet('집계');
-  var rows = sheet_().getDataRange().getValues().slice(1);
-  var out = [['학년', '참석', '불참', '데려올 친구', '친구 데려오는 아이']];
-  var tot = ['합계', 0, 0, 0, 0];
-  GRADES.forEach(function (g) {
-    var rs = rows.filter(function (r) { return r[1] === g; });
-    if (!rs.length) return;
-    var a = rs.filter(function (r) { return r[3] === '참석'; });
-    var line = [g, a.length, rs.length - a.length,
-      a.reduce(function (s, r) { return s + (Number(r[4]) || 0); }, 0),
-      a.filter(function (r) { return Number(r[4]) > 0; }).length];
-    for (var i = 1; i < 5; i++) tot[i] += line[i];
-    out.push(line);
+  var R = "'" + SHEET + "'!";
+  var B = R + '$B:$B', D = R + '$D:$D', E = R + '$E:$E', F = R + '$F:$F', G = R + '$G:$G';
+  var out = [['학년', '참석', '참석 남', '참석 여', '성별 미입력', '불참', '데려올 친구', '친구 데려오는 아이', '친구 고민중']];
+  GRADES.forEach(function (g, i) {
+    var r = i + 2, a = '$A' + r;
+    out.push([g,
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"참석")',
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"참석",' + D + ',"남")',
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"참석",' + D + ',"여")',
+      '=B' + r + '-C' + r + '-D' + r,
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"불참")',
+      '=SUMIFS(' + F + ',' + B + ',' + a + ',' + E + ',"참석")',
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"참석",' + F + ',">0")',
+      '=COUNTIFS(' + B + ',' + a + ',' + E + ',"참석",' + F + ',0,' + G + ',"*친구*")']);
   });
+  var n = out.length;
+  var tot = ['합계'];
+  for (var c = 0; c < 8; c++) {
+    var col = String.fromCharCode(66 + c);
+    tot.push('=SUM(' + col + '2:' + col + n + ')');
+  }
   out.push(tot);
   sh.clear();
-  sh.getRange(1, 1, out.length, 5).setValues(out);
-  sh.getRange(1, 1, 1, 5).setFontWeight('bold').setBackground('#fbecec');
-  sh.getRange(out.length, 1, 1, 5).setFontWeight('bold');
-  sh.getRange(out.length + 2, 1).setValue('친구 수 5는 "5명 이상"이에요.').setFontColor('#6f6660');
+  sh.getRange(1, 1, out.length, 9).setValues(out);
+  sh.getRange(1, 1, 1, 9).setFontWeight('bold').setBackground('#fbecec');
+  sh.getRange(out.length, 1, 1, 9).setFontWeight('bold');
+  var m = out.length + 2;
+  sh.getRange(m, 1).setValue('친구 수 5는 "5명 이상"이에요. 성별은 응답 탭 D열에 넣으면 바로 반영돼요. 친구 고민중 = 참석·친구 0명인데 메모에 "친구"가 있는 아이').setFontColor('#6f6660');
+  sh.getRange(m + 2, 1).setValue('친구 고민중 명단').setFontWeight('bold');
+  sh.getRange(m + 3, 1, 1, 3).setValues([['학년', '이름', '메모']]).setFontWeight('bold').setBackground('#fbecec');
+  sh.getRange(m + 4, 1).setFormula('=IFERROR(FILTER({' + B + ',' + R + '$C:$C,' + G + '},' + E + '="참석",' + F + '=0,ISNUMBER(SEARCH("친구",' + G + '))),"없음")');
+  sh.setColumnWidths(1, 9, 110);
 }
