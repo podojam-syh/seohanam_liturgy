@@ -62,7 +62,7 @@ button:disabled{opacity:.6}
 // ===== 설정 =====
 const CONFIG = {
   scriptUrl: 'https://script.google.com/macros/s/AKfycbxUJeAeZ3VU4UlsncMQcDe6b1QH0GgzCEUTRwFRVyxRzwTvxyw45RbTV2_X5MuTU-oj/exec',          // Apps Script 웹 앱 URL (.../exec)
-  month: '',              // 비우면 자동: 15일부터는 다음 달, 그 전엔 이번 달. 직접 정하려면 '2026-12'
+  month: '',              // 비우면 자동: 10일부터는 다음 달, 그 전엔 이번 달. 직접 정하려면 '2026-12'
   serviceDay: 6,          // 봉사 요일 (0=일, 6=토)
   skipLast: true,         // 매월 마지막 주는 주일학교가 없어서 뺌
   extraDates: [],         // 정해진 요일 말고 추가할 날 예: ['2026-12-24']
@@ -88,7 +88,7 @@ const DOW='일월화수목금토';
 const pad=n=>String(n).padStart(2,'0');
 const now=new Date();
 let ym=CONFIG.month;
-if(!ym){const d=new Date(now.getFullYear(),now.getMonth()+(now.getDate()>=15?1:0),1);ym=d.getFullYear()+'-'+pad(d.getMonth()+1)}
+if(!ym){const d=new Date(now.getFullYear(),now.getMonth()+(now.getDate()>=10?1:0),1);ym=d.getFullYear()+'-'+pad(d.getMonth()+1)}
 const [Y,M]=ym.split('-').map(Number);
 const dates=[];
 for(let d=new Date(Y,M-1,1);d.getMonth()===M-1;d.setDate(d.getDate()+1))if(d.getDay()===CONFIG.serviceDay)dates.push(Y+'-'+pad(M)+'-'+pad(d.getDate()));

@@ -69,7 +69,7 @@ function doGet(e) {
 
 // ===== 배정표 만들기 =====
 // Apps Script 편집기에서 함수 목록에 makeAssignSheet 를 고르고 [실행]을 누르면
-// 다음 달(15일 전이면 이번 달) 응답으로 'N월 배정' 탭을 새로 만들어요.
+// 다음 달(10일 전이면 이번 달) 응답으로 'N월 배정' 탭을 새로 만들어요.
 // 이미 그 탭이 있으면 지우지 않고 옆에 새 탭으로 만들어요.
 
 var ROSTER = [ // 이름, 세례명, 학년, 포지션
@@ -85,7 +85,7 @@ var POS_ORDER = ['해설', '독서', '독서·기도', '기도'];
 
 function makeAssignSheet() {
   var d = new Date();
-  if (d.getDate() >= 15) d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+  if (d.getDate() >= 10) d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
   makeAssign_(Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM'));
 }
 
