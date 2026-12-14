@@ -97,7 +97,7 @@ function kidCard(){
   '<div class="seg two"><label><input type="radio" name="'+id+'a" value="참석">참석해요</label><label><input type="radio" name="'+id+'a" value="불참">못 가요</label></div>'+
   '<div class="fr" hidden><span class="lbl">데려올 친구 수</span><div class="seg six">'+fr.join('')+'</div>'+
   '<div class="fn"></div>'+
-  '<p class="note">성당에 다니지 않는 친구도 괜찮아요. 친구 이름으로 이니셜 키링을 준비해요.</p></div>';
+  '<p class="note">성당에 다니지 않는 친구도 괜찮아요.</p></div>';
  $('#kids').appendChild(el);
  el.querySelectorAll('input[name="'+id+'a"]').forEach(r=>r.onchange=()=>{el.querySelector('.fr').hidden=r.value!=='참석'||!r.checked});
  const fn=el.querySelector('.fn');
