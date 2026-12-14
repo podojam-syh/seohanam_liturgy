@@ -61,6 +61,12 @@ button:disabled{opacity:.6}
   <p class="err" id="err" role="alert"></p>
   <p class="note">다시 제출하면 마지막에 낸 내용으로 바뀌어요.</p>
  </form>
+ <div class="card" id="closed" hidden>
+  <h1 style="font-size:28px">신청이 마감되었어요</h1>
+  <p>은총잔치 참석 신청은 12월 14일(월) 밤 11시에 마감되었습니다.</p>
+  <p>변경이나 문의는 선생님께 따로 연락 부탁드려요.</p>
+  <p>12월 19일(토) 1시~4시, 은총잔치에서 만나요.</p>
+ </div>
  <div class="card" id="done">
   <h1 style="font-size:28px">제출했어요</h1>
   <p>감사합니다. 은총잔치에서 만나요.</p>
@@ -74,6 +80,7 @@ button:disabled{opacity:.6}
 const CONFIG = {
   scriptUrl: 'https://script.google.com/macros/s/AKfycbzATZIqnm7BA-3_dCjqdOLJ2yMu4odL0A5vfHdt3KVuuqTua9IlaBZUWDFo2ntN9ijSig/exec',   // 구글 시트 Apps Script 웹 앱 URL
   deadline: '',
+  closeAt: '2026-12-14T23:00:00+09:00', // 이 시각부터 마감 안내만 보여요
   grades: ['7세','초1','초2','초3','초4','초5','초6','중1','중2','중3','고1','고2','고3'],
   maxFriends: 5    // 5 = '5명 이상'
 };
@@ -153,6 +160,8 @@ $('#f').onsubmit=async e=>{
 };
 $('#again').onclick=()=>{$('#done').classList.remove('on');$('#f').hidden=false};
 kidCard();
+const closeCheck=()=>{if(CONFIG.closeAt&&Date.now()>=Date.parse(CONFIG.closeAt)){$('#f').hidden=true;$('#done').classList.remove('on');$('#banner').hidden=true;$('#closed').hidden=false;return true}return false};
+if(!closeCheck()){const t=setInterval(()=>{if(closeCheck())clearInterval(t)},30000)}
 }
 </script>
 </body></html>
