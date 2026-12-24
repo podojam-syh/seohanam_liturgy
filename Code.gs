@@ -81,6 +81,7 @@ var ROSTER = [ // 이름, 세례명, 학년, 포지션
   ['박제이','사라','초6','독서'], ['오지후','아나스타시아','초6','독서·기도'], ['이세찬','프란치스코','초6','해설'],
   ['이지안','에스테르','초6','해설'], ['임세아','마리스텔라','초6','독서'], ['전예진','라파엘라','초6','독서']
 ];
+var SKIP_GRADES = { '2027-01': ['중1', '중2', '중3'], '2027-02': ['중1', '중2', '중3'] }; // 그 달 쉬는 학년 (미제출 목록에서 뺌)
 var POS_ORDER = ['해설', '독서', '독서·기도', '기도'];
 
 function makeAssignSheet() {
@@ -117,7 +118,10 @@ function makeAssign_(month) {
 
   var title = m + '월 배정';
   if (ss.getSheetByName(title)) title += ' ' + Utilities.formatDate(new Date(), 'Asia/Seoul', 'MMdd HHmm');
-  var sh = ss.insertSheet(title, 0);
+  // 지난달 배정 탭 바로 뒤에 붙여요. 지난달 탭이 없으면 맨 뒤에 붙여요.
+  var prev = (m === 1 ? 12 : m - 1) + '월 배정', pos = ss.getSheets().length;
+  ss.getSheets().forEach(function (t, i) { if (t.getName().indexOf(prev) === 0) pos = i + 1; });
+  var sh = ss.insertSheet(title, pos);
 
   var w = Math.max(dl.length, 1);
   var maxLen = cols.reduce(function (a, c) { return Math.max(a, c.length); }, 0);
@@ -135,7 +139,8 @@ function makeAssign_(month) {
     }
   }
   var after = 6 + maxLen + 1;
-  var missing = ROSTER.map(function (k) { return k[0]; }).filter(function (n) { return !(n in byName); });
+  var skip = SKIP_GRADES[month] || [];
+  var missing = ROSTER.filter(function (k) { return skip.indexOf(k[2]) < 0; }).map(function (k) { return k[0]; }).filter(function (n) { return !(n in byName); });
   var none = Object.keys(byName).filter(function (n) { return !byName[n].length; });
   sh.getRange(after, 1).setValue('미제출: ' + (missing.join(', ') || '없음'));
   sh.getRange(after + 1, 1).setValue('이번 달 어려움: ' + (none.join(', ') || '없음'));
